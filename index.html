@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waktu Solat Masjid Syed Sheikh Al-Hadi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:linear-gradient(135deg,#071b32,#123e58);color:white;font-family:Arial;text-align:center}
+header{padding:15px}
+h1{color:#f5d98c;font-size:clamp(24px,3vw,42px)}
+header p{font-size:20px;margin:8px}
+#jam{font-size:clamp(55px,8vw,100px);color:#f5d98c;font-weight:bold}
+#tarikh{font-size:22px;margin:10px}
+.next{max-width:850px;margin:25px auto;padding:22px;background:#174e60;border:2px solid #d6b45c;border-radius:18px}
+.next h2{color:#f5d98c}
+#countdown{font-size:clamp(35px,5vw,60px);font-weight:bold}
+table{width:90%;max-width:1100px;margin:25px auto;border-collapse:collapse;background:#ffffff12}
+th,td{padding:18px;border-bottom:1px solid #ffffff33;font-size:clamp(18px,2vw,28px)}
+th{background:#b28b42;color:#071b32}
+footer{margin:30px;color:#f5d98c;font-size:18px}
+#status{font-size:15px;color:#f5d98c;margin:15px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>MASJID SYED SHEIKH AL-HADI</h1>
+<p>MASJID TERAPUNG TANJONG BUNGAH</p>
+<p>PULAU PINANG</p>
+</header>
+
+<div id="jam">00:00:00</div>
+<div id="tarikh"></div>
+
+<div class="next">
+<h2>WAKTU SOLAT SETERUSNYA</h2>
+<div id="solatSeterusnya">Memuatkan data...</div>
+<div id="countdown">--:--:--</div>
+</div>
+
+<table>
+<thead>
+<tr><th>WAKTU SOLAT</th><th>MASA</th></tr>
+</thead>
+<tbody id="jadual">
+<tr><td>Subuh</td><td>--:--</td></tr>
+<tr><td>Syuruk</td><td>--:--</td></tr>
+<tr><td>Zohor</td><td>--:--</td></tr>
+<tr><td>Asar</td><td>--:--</td></tr>
+<tr><td>Maghrib</td><td>--:--</td></tr>
+<tr><td>Isyak</td><td>--:--</td></tr>
+</tbody>
+</table>
+
+<div id="status">Sedang menyambungkan data waktu solat...</div>
+
+<footer>
+إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا
+<p>MEMAKMURKAN MASJID, MENGIMARAHKAN UMMAH</p>
+</footer>
+
+<script>
+const API_URL="/api/waktu";
+let waktuSolat=[];
+
+function kemasKiniJam(){
+    const now = new Date();
+
+    document.getElementById("jam").textContent =
+        now.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true
+        });
+
+    document.getElementById("tarikh").textContent =
+        now.toLocaleDateString("ms-MY", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+}
+
+async function ambilWaktuSolat(){
+ const status=document.getElementById("status");
+ try{
+  status.textContent="Sedang mengambil data PNG01...";
+  const response=await fetch(API_URL);
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+
+  if(!data.prayerTime || !data.prayerTime.length)
+    throw new Error("Format data tidak dikenali");
+
+  const hari=data.prayerTime[0];
+
+  waktuSolat=[
+   {nama:"Subuh",masa:hari.fajr},
+   {nama:"Syuruk",masa:hari.syuruk},
+   {nama:"Zohor",masa:hari.dhuhr},
+   {nama:"Asar",masa:hari.asr},
+   {nama:"Maghrib",masa:hari.maghrib},
+   {nama:"Isyak",masa:hari.isha}
+  ];
+
+  document.getElementById("jadual").innerHTML =
+waktuSolat.map(w => {
+    const [jam, minit] = w.masa.split(":").map(Number);
+
+    const jam12 = jam % 12 || 12;
+    const ampm = jam >= 12 ? "PM" : "AM";
+
+    return `<tr>
+        <td>${w.nama}</td>
+        <td>${String(jam12).padStart(2, "0")}:${String(minit).padStart(2, "0")} ${ampm}</td>
+    </tr>`;
+}).join("");
+
+  status.textContent="";
+  kiraCountdown();
+
+ }catch(error){
+  status.textContent="Gagal memuatkan data: "+error.message;
+  console.error("Ralat waktu solat:",error);
+ }
+}
+
+function kiraCountdown(){
+ if(!waktuSolat.length)return;
+
+ const now=new Date();
+ let pilihan=null;
+ let beza=Infinity;
+
+ for(const w of waktuSolat){
+  if(w.nama==="Syuruk")continue;
+  const [h,m]=w.masa.split(":").map(Number);
+  const sasaran=new Date();
+  sasaran.setHours(h,m,0,0);
+
+if (sasaran <= now) {
+    sasaran.setDate(sasaran.getDate() + 1);
+}
+
+const baki = sasaran - now;
+
+  if(baki>0 && baki<beza){
+   beza=baki;
+   pilihan=w;
+  }
+ }
+
+ if(!pilihan){
+  document.getElementById("solatSeterusnya").textContent="Waktu solat seterusnya: Subuh esok";
+  document.getElementById("countdown").textContent="--:--:--";
+  return;
+ }
+
+ const h=Math.floor(beza/3600000);
+ const m=Math.floor((beza%3600000)/60000);
+ const s=Math.floor((beza%60000)/1000);
+
+ document.getElementById("solatSeterusnya").textContent=
+ pilihan.nama+" | "+pilihan.masa.slice(0,5);
+
+ document.getElementById("countdown").textContent=
+ [h,m,s].map(x=>String(x).padStart(2,"0")).join(":");
+}
+
+kemasKiniJam();
+ambilWaktuSolat();
+setInterval(kemasKiniJam,1000);
+setInterval(kiraCountdown,1000);
+setInterval(ambilWaktuSolat,600000);
+</script>
+</body>
+</html>
+
