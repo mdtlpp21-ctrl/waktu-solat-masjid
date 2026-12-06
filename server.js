@@ -3,7 +3,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const server = http.createServer(async (req, res) => {
 
@@ -63,7 +63,7 @@ const server = http.createServer(async (req, res) => {
   res.end("Not Found");
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log("Aplikasi Waktu Solat Masjid sedang berjalan!");
-  console.log("Buka: http://localhost:" + PORT);
+  console.log("Port: " + PORT);
 });
