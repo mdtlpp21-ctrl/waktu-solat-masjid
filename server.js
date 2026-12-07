@@ -59,8 +59,30 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+const namaFail = decodeURIComponent(req.url.slice(1));
+
+const jenisFail = {
+  "logo mssah.png": "image/png",
+  "gambar terapung.jpg": "image/jpeg"
+};
+
+if (jenisFail[namaFail]) {
+  fs.readFile(path.join(__dirname, namaFail), (err, data) => {
+    if (err) {
+      res.writeHead(404);
+      res.end("Gambar tidak dijumpai");
+      return;
+    }
+
+    res.writeHead(200, {
+      "Content-Type": jenisFail[namaFail]
+    });
+    res.end(data);
+  });
+} else {
   res.writeHead(404);
   res.end("Not Found");
+}
 });
 
 server.listen(PORT, "0.0.0.0", () => {
